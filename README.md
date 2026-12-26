@@ -2,57 +2,87 @@
 
 **Sift** - drop files in, sift answers out.
 
-Sift is a local **RAG (Retrieval-Augmented Generation)** document assistant. Upload your files, Sift indexes them, and a local GGUF model answers questions using the most relevant parts of your documents - with source/page references.
+Sift is a local **RAG (Retrieval-Augmented Generation)** document assistant. You upload files, Sift indexes them, and a local **AZM GGUF model** answers questions using the most relevant parts of your documents with source/page citations.
 
-> Built as a local-first AI project: no Ollama, no cloud API required for inference.
+> Local-first: no Ollama, no cloud API required for inference.
 
-## Highlights
+- **Repo:** https://github.com/Afnanafsal/sift
+- **Model release (AZM 3B):** https://github.com/Afnanafsal/sift/releases/tag/azm-3b-v1
+- **Direct model download:** https://github.com/Afnanafsal/sift/releases/download/azm-3b-v1/AZM-3B-Q4_K_M.gguf
 
-- **Local RAG Q&A** over your own documents
-- **Custom AZM GGUF model** (fine-tuned, local inference via `llama-cpp-python`)
-- **Multi-format ingestion**: PDF, DOCX, PPTX, XLSX/XLS, CSV/TSV, TXT/MD/HTML/JSON/XML/RTF, code files, images (OCR)
-- **PDF extraction + OCR fallback** (PyMuPDF + RapidOCR)
-- **Hybrid retrieval**: semantic + keyword/lexical scoring, category/shelf boost, source-scoped retrieval
+## What Sift does
+
+- Answers questions from your own files (RAG), not from model memory alone
+- Shows grounded answers with source/page references
+- Learns new files by **indexing** (fast) - no retraining needed per upload
+- Runs locally with a GGUF model via `llama-cpp-python`
+
+## Features
+
+- **Local chat UI** (Streamlit) with chat history, upload & learn, rebuild index, clear chat, settings
+- **Custom AZM model support** (GGUF, Q4_K_M)
+- **Multi-format ingestion**: PDF, DOCX, PPTX, XLSX/XLS, CSV/TSV, TXT, MD, HTML/HTM, JSON/XML, RTF, code/text files, images (OCR)
+- **PDF extraction + OCR fallback** (PyMuPDF + RapidOCR for scanned/image cases)
+- **Hybrid retrieval**: semantic + keyword/lexical scoring, category/shelf boost, source-aware retrieval/reranking
 - **Grounded answers** with source/page citations
-- **Chat UI** (Streamlit): chat history, upload & learn, rebuild index, clear chat, settings
-- **API** (FastAPI) for programmatic use
+- **REST API** (FastAPI) for programmatic Q&A
+- **Evaluation scripts/test sets** for RAG + model checks
 
 ## How it works
 
-1. **Ingest** - reads files from `docs/`, extracts text (OCR for scanned/images), splits into chunks.
-2. **Index** - stores chunks + metadata (source/page/category/shelf) in ChromaDB.
-3. **Retrieve** - finds relevant chunks using hybrid semantic + lexical retrieval/reranking.
+1. **Ingest** - reads files from `docs/`, extracts text (OCR when needed), chunks content.
+2. **Index** - stores chunks + metadata (source/page/category/shelf) in ChromaDB (`db/`).
+3. **Retrieve** - finds relevant chunks using hybrid semantic + lexical retrieval.
 4. **Answer** - sends question + retrieved context to the local AZM GGUF model.
-5. **Cite** - returns answer with source/page references.
+5. **Cite** - returns an answer with source/page references.
 
-This is **RAG, not retraining**. New files are learned by indexing (fast), not by fine-tuning the model.
+## Tech stack
+
+- **UI:** Streamlit
+- **API:** FastAPI + Uvicorn
+- **RAG/Vector DB:** ChromaDB
+- **Embeddings:** `sentence-transformers/all-MiniLM-L6-v2`
+- **LLM runtime:** `llama-cpp-python` (GGUF)
+- **Extraction/OCR:** PyMuPDF, python-docx, python-pptx, openpyxl/xlrd, BeautifulSoup, RapidOCR
 
 ## Project structure
 
 ```text
 Sift/
-├── app.py                  # Streamlit chat UI
-├── api.py                  # FastAPI endpoint
-├── ingest.py               # Extraction, chunking, indexing
-├── rag.py                  # Retrieval, prompt building, model loading
-├── ask_once.py             # Single-question answering (subprocess-safe)
-├── retrieve_once.py        # Retrieval-only subprocess
-├── schema_builder.py       # Per-file schema/shelf metadata builder
-├── eval.py                 # Evaluation helpers
-├── run_tests.py            # Test runner
-├── requirements.txt
-├── Dockerfile
-├── docs/                   # Put your files here
-├── db/                     # ChromaDB index (auto-created)
-├── models/                 # GGUF models (local)
-│   └── archive/
-│       ├── AZM-1/
-│       ├── AZM-1.5/
-│       ├── AZM-2/
-│       └── AZM-3B/
-├── training/               # Training notebook + dataset
-└── release/                # Model release notes/cards
+├── app.py                         # Streamlit chat UI
+├── api.py                         # FastAPI endpoint (/ask)
+├── ingest.py                      # Extraction, chunking, indexing
+├── rag.py                         # Retrieval, prompt building, model loading
+├── ask_once.py                    # Single-question answering (subprocess-safe)
+├── retrieve_once.py               # Retrieval-only subprocess
+├── schema_builder.py              # Per-file schema/shelf metadata builder
+├── eval.py                        # Evaluation helpers
+├── run_tests.py                   # Test runner
+├── run_tests2.py                  # Additional test runner
+├── requirements.txt               # Python dependencies
+├── Dockerfile                     # Container setup
+├── LICENSE                        # MIT license
+├── README.md
+├── .dockerignore
+├── .gitignore
+├── docs/
+│   ├── .gitkeep
+│   └── sample-notes.txt           # Sample document
+├── models/
+│   └── .gitkeep                   # Place GGUF models here (or use archive/)
+├── release/
+│   └── AZM-3B/
+│       └── MODEL_CARD.md          # Model details / usage
+├── training/
+│   ├── AZM_3B_Colab_Train.ipynb   # AZM 3B training/export notebook
+│   ├── azm3b_dataset.jsonl        # Training dataset
+│   └── README_AZM.md              # Training notes
+├── tests.csv                      # Test cases
+├── tests.json                     # Test cases
+└── tests2.json                    # Test cases
 ```
+
+> Local-only/generated folders like `db/`, `.venv/`, `__pycache__/`, and model `.gguf` files are ignored by git.
 
 ## Quick start
 
@@ -66,15 +96,18 @@ py -m pip install -r requirements.txt
 
 > Windows note: `llama-cpp-python` may need Visual C++ Build Tools if a prebuilt wheel is unavailable.
 
-### 2) Add a model
+### 2) Download the AZM model
 
-Place a GGUF model in `models/` (default expected):
+Download `AZM-3B-Q4_K_M.gguf` from:
+- https://github.com/Afnanafsal/sift/releases/tag/azm-3b-v1
+
+Place it at:
 
 ```text
 models/azm-3b-q4_k_m.gguf
 ```
 
-You can also use your own GGUF and set the model path in the app settings.
+You can also use another local `.gguf` model by changing the model path in settings/env.
 
 ### 3) Add documents
 
@@ -118,45 +151,49 @@ curl -X POST http://127.0.0.1:8000/ask ^
 
 ## Supported files
 
-- Documents: PDF, DOCX, PPTX, XLSX/XLS, CSV/TSV, TXT, MD, HTML/HTM, JSON, XML, RTF
-- Images (OCR): PNG, JPG/JPEG, WEBP, BMP, TIFF
-- Also attempts best-effort text extraction for other text-like files
+- **Documents:** PDF, DOCX, PPTX, XLSX/XLS, CSV/TSV, TXT, MD, HTML/HTM, JSON, XML, RTF
+- **Images (OCR):** PNG, JPG/JPEG, WEBP, BMP, TIFF
+- **Other:** best-effort text extraction for text-like files
 
 ## AZM model
 
 AZM is a custom fine-tuned GGUF model used by Sift for local document Q&A.
 
-- Format: GGUF (`Q4_K_M`)
-- Runtime: `llama-cpp-python`
-- Use cases: context-based Q&A, document assistants, local RAG
+- **Current release:** AZM 3B (`azm-3b-v1`)
+- **Format:** GGUF (`Q4_K_M`)
+- **Runtime:** `llama-cpp-python`
+- **Use:** Sift RAG Q&A, LM Studio, llama.cpp
 
-### Download / Use
+### Use in LM Studio / llama.cpp
 
-- Model release: https://github.com/Afnanafsal/sift/releases/tag/azm-3b-v1
-- Direct download: https://github.com/Afnanafsal/sift/releases/download/azm-3b-v1/AZM-3B-Q4_K_M.gguf
+- **LM Studio:** import the `.gguf` and chat
+- **llama.cpp:**
 
-Then:
-1. Place as `models/azm-3b-q4_k_m.gguf`
-2. Run Sift
-3. Or import the same `.gguf` in LM Studio / llama.cpp
+```bash
+llama-cli -m AZM-3B-Q4_K_M.gguf -p "Hello" -n 256
+```
 
 ## Evaluation
 
-The project includes test sets (`tests.json`, `tests2.json`) and runners (`run_tests.py`, `run_tests2.py`) for manual/automated RAG + model checks.
+Test sets and runners included:
+- `tests.json`, `tests2.json`, `tests.csv`
+- `run_tests.py`, `run_tests2.py`, `eval.py`
+
+These are used to sanity-check retrieval + answer quality on known questions.
 
 ## Limitations
 
-- Small local models can miss details or hallucinate on messy/ambiguous cases.
-- PDF table/layout extraction can be imperfect depending on the document.
-- CPU inference can be slow for larger models.
+- Small local models can miss details or hallucinate on ambiguous cases.
+- Scanned PDFs/tables/layout-heavy documents can be imperfect to extract.
+- CPU inference can be slow on larger models/files.
 
 ## Roadmap
 
 - Streaming answers + cancel/regenerate
 - Better table/section chunking
-- Cross-encoder reranker
+- Stronger reranking
 - Background indexing queue for large folders
-- Hosted playground with queue/rate limits
+- Hosted playground/demo
 
 ## Author
 
