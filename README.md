@@ -1,40 +1,62 @@
-# Sift
+﻿# Sift
 
-**Sift** — drop files in, sift answers out.
+**Sift** â€” drop files in, sift answers out.
 
-Sift is a local RAG (Retrieval-Augmented Generation) project: you put your files in a folder, Sift indexes them, and your own GGUF model answers questions using the most relevant parts of those files. After the first model/download setup, it can run offline.
+Sift is a local **RAG (Retrieval-Augmented Generation)** document assistant. Upload your files, Sift indexes them, and a local GGUF model answers questions using the most relevant parts of your documents â€” with source/page references.
 
-## What Sift does
+> Built as a local-first AI project: no Ollama, no cloud API required for inference.
 
-- Reads your files from `docs/` (PDF, DOCX, TXT, MD)
-- Splits them into small overlapping chunks
-- Turns chunks into embeddings and stores them in ChromaDB
-- Finds the most relevant chunks for a question
-- Sends those chunks + your question to your local GGUF model
-- Returns an answer with source file and page number
+## Highlights
 
-This is **RAG**, not model training. Your files are looked up at question time, so adding new files does **not** require retraining the model.
+- **Local RAG Q&A** over your own documents
+- **Custom AZM GGUF model** (fine-tuned, local inference via `llama-cpp-python`)
+- **Multi-format ingestion**: PDF, DOCX, PPTX, XLSX/XLS, CSV/TSV, TXT/MD/HTML/JSON/XML/RTF, code files, images (OCR)
+- **PDF extraction + OCR fallback** (PyMuPDF + RapidOCR)
+- **Hybrid retrieval**: semantic + keyword/lexical scoring, category/shelf boost, source-scoped retrieval
+- **Grounded answers** with source/page citations
+- **Chat UI** (Streamlit): chat history, upload & learn, rebuild index, clear chat, settings
+- **API** (FastAPI) for programmatic use
+
+## How it works
+
+1. **Ingest** â€” reads files from `docs/`, extracts text (OCR for scanned/images), splits into chunks.
+2. **Index** â€” stores chunks + metadata (source/page/category/shelf) in ChromaDB.
+3. **Retrieve** â€” finds relevant chunks using hybrid semantic + lexical retrieval/reranking.
+4. **Answer** â€” sends question + retrieved context to the local AZM GGUF model.
+5. **Cite** â€” returns answer with source/page references.
+
+This is **RAG, not retraining**. New files are learned by indexing (fast), not by fine-tuning the model.
 
 ## Project structure
 
 ```text
 Sift/
-├── docs/            # Put your files here
-├── db/              # ChromaDB index (created automatically)
-├── models/          # Put your GGUF model here (e.g. myai.gguf)
-├── ingest.py        # Reads files, chunks, stores embeddings
-├── rag.py           # Retrieves chunks and answers questions (CLI)
-├── app.py           # Streamlit web UI
-├── api.py           # FastAPI endpoint
-├── tests.csv        # Manual test questions
-├── requirements.txt
-├── Dockerfile
-└── README.md
+â”œâ”€â”€ app.py                  # Streamlit chat UI
+â”œâ”€â”€ api.py                  # FastAPI endpoint
+â”œâ”€â”€ ingest.py               # Extraction, chunking, indexing
+â”œâ”€â”€ rag.py                  # Retrieval, prompt building, model loading
+â”œâ”€â”€ ask_once.py             # Single-question answering (subprocess-safe)
+â”œâ”€â”€ retrieve_once.py        # Retrieval-only subprocess
+â”œâ”€â”€ schema_builder.py       # Per-file schema/shelf metadata builder
+â”œâ”€â”€ eval.py                 # Evaluation helpers
+â”œâ”€â”€ run_tests.py            # Test runner
+â”œâ”€â”€ requirements.txt
+â”œâ”€â”€ Dockerfile
+â”œâ”€â”€ docs/                   # Put your files here
+â”œâ”€â”€ db/                     # ChromaDB index (auto-created)
+â”œâ”€â”€ models/                 # GGUF models (local)
+â”‚   â””â”€â”€ archive/
+â”‚       â”œâ”€â”€ AZM-1/
+â”‚       â”œâ”€â”€ AZM-1.5/
+â”‚       â”œâ”€â”€ AZM-2/
+â”‚       â””â”€â”€ AZM-3B/
+â”œâ”€â”€ training/               # Training notebook + dataset
+â””â”€â”€ release/                # Model release notes/cards
 ```
 
 ## Quick start
 
-### 1. Install dependencies
+### 1) Install
 
 ```powershell
 py -m venv .venv
@@ -42,74 +64,51 @@ py -m venv .venv
 py -m pip install -r requirements.txt
 ```
 
-> Windows note: `llama-cpp-python` may need Visual C++ build tools if a prebuilt wheel is not available for your Python version. If install fails, use a supported Python version or follow the official llama-cpp-python wheel instructions.
+> Windows note: `llama-cpp-python` may need Visual C++ Build Tools if a prebuilt wheel is unavailable.
 
-### 2. Add a model
+### 2) Add a model
 
-Place a GGUF model in `models/`.
-
-- For first tests, download a small instruction-tuned GGUF (for example `Qwen2.5-0.5B-Instruct` or `Qwen2.5-1.5B-Instruct` GGUF) and name it:
+Place a GGUF model in `models/` (default expected):
 
 ```text
-models/myai.gguf
+models/azm-3b-q4_k_m.gguf
 ```
 
-- Later, replace it with your own fine-tuned model exported as GGUF.
+You can also use your own GGUF and set the model path in the app settings.
 
-> Note: small models can make mistakes. A 1.5B model is usually better than 0.5B if your machine can run it.
+### 3) Add documents
 
-### 3. Add your files
+Put files into `docs/` (or upload from the UI).
 
-Copy files into `docs/`.
-
-Example:
-
-```text
-docs/
-  notes.pdf
-  syllabus.docx
-  project.md
-```
-
-### 4. Index the files
+### 4) Index
 
 ```powershell
 py ingest.py
 ```
 
-Rebuild the index from scratch (use this after editing/deleting files):
+Rebuild from scratch:
 
 ```powershell
 py ingest.py --reset
 ```
 
-### 5. Ask questions (CLI)
-
-```powershell
-py rag.py
-```
-
-Options:
-
-```powershell
-py rag.py --model models/myai.gguf --n-results 4 --ctx 4096
-```
-
-### 6. Run the web app
+### 5) Run the UI
 
 ```powershell
 py -m streamlit run app.py
 ```
 
-The web UI supports upload, indexing, chat, and source display.
+### 6) CLI ask
 
-### 7. Run the API (optional)
+```powershell
+py rag.py
+```
+
+### 7) API (optional)
 
 ```powershell
 py -m uvicorn api:app --reload
 ```
-
-Example request:
 
 ```powershell
 curl -X POST http://127.0.0.1:8000/ask ^
@@ -117,111 +116,46 @@ curl -X POST http://127.0.0.1:8000/ask ^
   -d "{\"question\":\"What does the document say about X?\"}"
 ```
 
-## How the RAG pipeline works
+## Supported files
 
-```text
-ADDING FILES (once per file)
-docs/ -> read text -> split into chunks -> embeddings -> ChromaDB (db/)
+- Documents: PDF, DOCX, PPTX, XLSX/XLS, CSV/TSV, TXT, MD, HTML/HTM, JSON, XML, RTF
+- Images (OCR): PNG, JPG/JPEG, WEBP, BMP, TIFF
+- Also attempts best-effort text extraction for other text-like files
 
-ASKING (every question)
-question -> embed/search ChromaDB -> top chunks -> prompt + your model -> answer + sources
-```
+## AZM model
 
-### Pipeline details
+AZM is a custom fine-tuned GGUF model used by Sift for local document Q&A.
 
-| Stage | What happens | In Sift |
-|---|---|---|
-| Read | Extract text from PDF/DOCX/TXT/MD | `ingest.py` (`pypdf`, `python-docx`) |
-| Chunk | Split text into overlapping pieces so retrieval is precise | `chunk_text()` (800 chars, 120 overlap) |
-| Embed | Convert chunks into vectors that capture meaning | ChromaDB embedding function |
-| Store | Save vectors + text + metadata (source, page) | `db/` Chroma persistent collection |
-| Retrieve | Find the closest chunks for the question | `rag.py` / `retrieve()` |
-| Answer | Model answers using only retrieved notes | `rag.py` / `answer_question()` |
-| Show sources | Display file + page used for the answer | CLI + Streamlit UI |
+- Format: GGUF (`Q4_K_M`)
+- Runtime: `llama-cpp-python`
+- Use cases: context-based Q&A, document assistants, local RAG
 
-## Your own model plan (no Ollama needed at runtime)
+### Download / Use
 
-The goal: **use Ollama only to help generate training data, then train/export your own model and run it offline with your own app**.
+Download the model from the GitHub Release assets (see Releases page), then:
 
-### 1. Make training data
+- **Sift:** place as `models/azm-3b-q4_k_m.gguf`
+- **LM Studio:** import the `.gguf` and chat
+- **llama.cpp:** run with `llama-cli -m AZM-3B-Q4_K_M.gguf`
 
-- Pick a topic/domain.
-- Use a local model in Ollama (example: `qwen2.5:7b`) to generate 500–2000 question/answer pairs.
-- Manually review and remove wrong/weak answers.
+## Evaluation
 
-### 2. Fine-tune a small base model
+The project includes test sets (`tests.json`, `tests2.json`) and runners (`run_tests.py`, `run_tests2.py`) for manual/automated RAG+model checks.
 
-- Base model example: `Qwen2.5-0.5B-Instruct` (small, practical for learning).
-- Fine-tune with Unsloth on Google Colab (free GPU is enough for small models).
-- Save the fine-tuned result.
+## Limitations
 
-### 3. Export to GGUF
+- Small local models can miss details or hallucinate on messy/ambiguous cases.
+- PDF table/layout extraction can be imperfect depending on the document.
+- CPU inference can be slow for larger models.
 
-- Export/convert the fine-tuned model to `myai.gguf`.
-- Put it in `models/myai.gguf`.
+## Roadmap
 
-### 4. Run offline with your own runner
+- Streaming answers + cancel/regenerate
+- Better table/section chunking
+- Cross-encoder reranker
+- Background indexing queue for large folders
+- Hosted playground with queue/rate limits
 
-Sift uses `llama-cpp-python` (llama.cpp engine) to run the GGUF locally:
+## Author
 
-```python
-from llama_cpp import Llama
-llm = Llama(model_path="models/myai.gguf", n_ctx=2048)
-```
-
-After this, Ollama is not required to run Sift.
-
-### How to describe it honestly (portfolio)
-
-Use wording like:
-
-> "I built Sift, a local RAG app. I fine-tuned a small Qwen model on my dataset and exported it to GGUF, then ran it offline with a custom Python runner (llama.cpp). The app uses ChromaDB for document retrieval and shows source citations."
-
-Also be clear about what you did:
-- **Fine-tuned model:** your trained/adapted model
-- **From-scratch model (optional separate experiment):** tiny model trained for learning (e.g., nanoGPT-style)
-
-## Testing and quality checks
-
-Use `tests.csv` to track quality.
-
-Recommended test process:
-1. Pick 20–30 real questions from your files.
-2. Write the expected answer and expected source.
-3. Run each question in Sift.
-4. Score: correct / partial / wrong / "I don't know".
-5. Re-test after every change (chunk size, n_results, prompt, model).
-
-Good demo proof:
-
-> "Improved answer accuracy from X% to Y% after tuning chunk size and retrieval."
-
-## Known limitations (current starter)
-
-- Scanned PDFs/images need OCR before they can be indexed.
-- Retrieval returns top chunks (good for specific questions), not full-document summaries across all 100 files.
-- Default Chroma embedding model is downloaded on first run (internet needed once).
-- Small GGUF models may answer poorly or miss context.
-- If files are edited/deleted, run `py ingest.py --reset` to rebuild the index.
-
-## Next improvements (best order)
-
-1. **Better PDF extraction with page-aware cleanup** (already partly done) and OCR support.
-2. **Hybrid search** (keyword + vector) for names/codes.
-3. **Reranker** (retrieve 20, rerank to top 4).
-4. **Chat memory** with context limits.
-5. **Evaluation script** to score `tests.csv` automatically.
-6. **Multilingual support** (Malayalam) with multilingual embeddings + suitable model.
-7. **Auth/logging/rate limits** in FastAPI for deployment.
-
-## Troubleshooting
-
-- **`Model not found`**: check `models/myai.gguf` path.
-- **`Index not found`**: run `py ingest.py`.
-- **No readable text in PDF**: the PDF may be scanned; use OCR.
-- **Bad answers**: try a larger model (1.5B+), increase `n_results`, or rebuild index with better source files.
-- **Slow on CPU**: use a smaller model, reduce context size, or reduce max tokens.
-
-## License
-
-Add a license if you plan to publish this project.
+Built by **Afnan Afsal**.
