@@ -1,8 +1,8 @@
 ﻿# Sift
 
-**Sift** â€” drop files in, sift answers out.
+**Sift** - drop files in, sift answers out.
 
-Sift is a local **RAG (Retrieval-Augmented Generation)** document assistant. Upload your files, Sift indexes them, and a local GGUF model answers questions using the most relevant parts of your documents â€” with source/page references.
+Sift is a local **RAG (Retrieval-Augmented Generation)** document assistant. Upload your files, Sift indexes them, and a local GGUF model answers questions using the most relevant parts of your documents - with source/page references.
 
 > Built as a local-first AI project: no Ollama, no cloud API required for inference.
 
@@ -19,16 +19,39 @@ Sift is a local **RAG (Retrieval-Augmented Generation)** document assistant. Upl
 
 ## How it works
 
-1. **Ingest** â€” reads files from `docs/`, extracts text (OCR for scanned/images), splits into chunks.
-2. **Index** â€” stores chunks + metadata (source/page/category/shelf) in ChromaDB.
-3. **Retrieve** â€” finds relevant chunks using hybrid semantic + lexical retrieval/reranking.
-4. **Answer** â€” sends question + retrieved context to the local AZM GGUF model.
-5. **Cite** â€” returns answer with source/page references.
+1. **Ingest** - reads files from `docs/`, extracts text (OCR for scanned/images), splits into chunks.
+2. **Index** - stores chunks + metadata (source/page/category/shelf) in ChromaDB.
+3. **Retrieve** - finds relevant chunks using hybrid semantic + lexical retrieval/reranking.
+4. **Answer** - sends question + retrieved context to the local AZM GGUF model.
+5. **Cite** - returns answer with source/page references.
 
 This is **RAG, not retraining**. New files are learned by indexing (fast), not by fine-tuning the model.
 
 ## Project structure
 
+```text
+Sift/
+  app.py                  # Streamlit chat UI
+  api.py                  # FastAPI endpoint
+  ingest.py               # Extraction, chunking, indexing
+  rag.py                  # Retrieval, prompt building, model loading
+  ask_once.py             # Single-question answering (subprocess-safe)
+  retrieve_once.py        # Retrieval-only subprocess
+  schema_builder.py       # Per-file schema/shelf metadata builder
+  eval.py                 # Evaluation helpers
+  run_tests.py            # Test runner
+  requirements.txt
+  Dockerfile
+  docs/                   # Put your files here
+  db/                     # ChromaDB index (auto-created)
+  models/                 # GGUF models (local)
+    archive/
+      AZM-1/
+      AZM-1.5/
+      AZM-2/
+      AZM-3B/
+  training/               # Training notebook + dataset
+  release/                # Model release notes/cards
 ```text
 Sift/
 â”œâ”€â”€ app.py                  # Streamlit chat UI
@@ -132,11 +155,13 @@ AZM is a custom fine-tuned GGUF model used by Sift for local document Q&A.
 
 ### Download / Use
 
-Download the model from the GitHub Release assets (see Releases page), then:
+- **Model release:** https://github.com/Afnanafsal/sift/releases/tag/azm-3b-v1
+- **Direct download (after release asset upload):** https://github.com/Afnanafsal/sift/releases/download/azm-3b-v1/AZM-3B-Q4_K_M.gguf
 
+Then:
 - **Sift:** place as `models/azm-3b-q4_k_m.gguf`
 - **LM Studio:** import the `.gguf` and chat
-- **llama.cpp:** run with `llama-cli -m AZM-3B-Q4_K_M.gguf`
+- **llama.cpp:** run with `llama-cli -m AZM-3B-Q4_K_M.gguf -p "Hello" -n 256`
 
 ## Evaluation
 
@@ -159,3 +184,4 @@ The project includes test sets (`tests.json`, `tests2.json`) and runners (`run_t
 ## Author
 
 Built by **Afnan Afsal**.
+
