@@ -31,42 +31,88 @@ IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
 SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".pptx", ".xlsx", ".xls"} | TEXT_EXTENSIONS | IMAGE_EXTENSIONS
 
 
+def _is_table_like(line: str) -> bool:
+    s = (line or "").strip()
+    if not s:
+        return False
+    if "|" in s:
+        return s.count("|") >= 2 or len(s) < 180
+    if "\t" in s:
+        return True
+    # key/value or colon table rows
+    if ":" in s and len(s) <= 140:
+        return True
+    # many numbers/short tokens (common in table rows)
+    if len(re.findall(r"\b\d+(?:[./-]\d+)?\b", s)) >= 3 and len(s) <= 180:
+        return True
+    return False
+
+
 def chunk_text(text: str, size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP) -> list[str]:
-    """Split text into overlapping chunks, preferring paragraph/line boundaries."""
+    """Split text into overlapping chunks, preferring paragraph/line/table boundaries."""
     raw = (text or "").strip()
     if not raw:
         return []
 
-    # Split into paragraphs/lines first to preserve structure.
+    # Split into blocks first; keep table-like line groups together.
     blocks: list[str] = []
     for para in re.split(r"\n\s*\n+", raw):
         para = para.strip()
         if not para:
             continue
-        # keep short lines together, but don't lose line breaks
         lines = [" ".join(line.split()) for line in para.splitlines() if line.strip()]
         if not lines:
             continue
-        block = "\n".join(lines)
-        if len(block) <= size:
-            blocks.append(block)
-        else:
-            # split long blocks by sentence-ish boundaries
-            parts = re.split(r"(?<=[.!?])\s+|\n+", block)
-            buf = ""
-            for part in parts:
-                part = part.strip()
-                if not part:
-                    continue
-                if not buf:
-                    buf = part
-                elif len(buf) + 1 + len(part) <= size:
-                    buf = f"{buf} {part}"
+
+        # Group consecutive table-like lines into one block.
+        grouped: list[str] = []
+        buf_lines: list[str] = []
+        buf_is_table = False
+        for line in lines:
+            is_tbl = _is_table_like(line)
+            if not buf_lines:
+                buf_lines = [line]
+                buf_is_table = is_tbl
+                continue
+            if is_tbl == buf_is_table:
+                buf_lines.append(line)
+            else:
+                grouped.append("\n".join(buf_lines))
+                buf_lines = [line]
+                buf_is_table = is_tbl
+        if buf_lines:
+            grouped.append("\n".join(buf_lines))
+
+        for block in grouped:
+            block = block.strip()
+            if not block:
+                continue
+            if len(block) <= size:
+                blocks.append(block)
+            else:
+                # For table blocks, split by lines; for prose, split by sentence-ish boundaries.
+                block_lines = [ln for ln in block.splitlines() if ln.strip()]
+                mostly_table = sum(1 for ln in block_lines if _is_table_like(ln)) >= max(1, len(block_lines) // 2)
+                if mostly_table:
+                    parts = block_lines
                 else:
+                    parts = re.split(r"(?<=[.!?])\s+|\n+", block)
+                buf = ""
+                for part in parts:
+                    part = part.strip()
+                    if not part:
+                        continue
+                    joiner = "\n" if mostly_table else " "
+                    candidate = part if not buf else f"{buf}{joiner}{part}"
+                    if len(candidate) <= size:
+                        buf = candidate
+                    else:
+                        if buf:
+                            blocks.append(buf)
+                        # if a single row/part is too big, hard-split later
+                        buf = part
+                if buf:
                     blocks.append(buf)
-                    buf = part
-            if buf:
-                blocks.append(buf)
 
     chunks: list[str] = []
     current = ""
@@ -78,7 +124,7 @@ def chunk_text(text: str, size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP) 
             current = f"{current}\n{block}"
         else:
             chunks.append(current.strip())
-            # overlap by tail chars
+            # overlap by tail chars/lines for context continuity
             tail = current[-overlap:].strip() if overlap > 0 else ""
             current = f"{tail}\n{block}".strip() if tail else block
     if current.strip():

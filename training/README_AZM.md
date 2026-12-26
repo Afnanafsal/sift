@@ -5,7 +5,8 @@ This folder contains training/export artifacts for the **AZM** model line used b
 ## Current included files
 
 - `AZM_3B_Colab_Train.ipynb` - Colab notebook for training/export workflow
-- `azm3b_dataset.jsonl` - training dataset (JSONL)
+- `azm3b_dataset.jsonl` - main training dataset (JSONL)
+- `azm3b_v2_fixes.jsonl` - targeted fix examples from real failed/weak Q&A cases (for next AZM version)
 - `README_AZM.md` - this file
 
 ## Goal

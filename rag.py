@@ -231,7 +231,23 @@ def retrieve(collection, question: str, n_results: int = 4, source_contains: str
         coverage = (sum(1 for t in q_terms if t in text_l) / max(1, min(len(q_terms), 10))) if q_terms else 0.0
         src = str(h.get("source") or "").lower()
         src_boost = 0.15 if source_contains and source_contains.lower() in src else 0.0
-        h["score"] = float(h.get("semantic", 0.0)) + (1.1 * float(h.get("keyword", 0.0))) + (0.8 * lex_norm) + cat_boost + (0.6 * coverage) + src_boost
+        # lightweight reranker boosts
+        q_clean = " ".join(q_terms[:12]).strip()
+        phrase_boost = 0.25 if q_clean and (q_clean in text_l or (len(q_clean) > 12 and q_clean[:40] in text_l)) else 0.0
+        num_q = re.findall(r"\b\d+(?:[./:-]\d+)?\b", (question or "").lower())
+        num_boost = 0.12 * min(2, sum(1 for n in num_q if n and n in text_l)) if num_q else 0.0
+        table_boost = 0.08 if ("|" in (h.get("text") or "") or ":" in (h.get("text") or "")) and any(w in (question or "").lower() for w in ["table", "list", "price", "total", "grade", "cgpa", "date", "amount", "score"]) else 0.0
+        h["score"] = (
+            float(h.get("semantic", 0.0))
+            + (1.1 * float(h.get("keyword", 0.0)))
+            + (0.8 * lex_norm)
+            + cat_boost
+            + (0.7 * coverage)
+            + src_boost
+            + phrase_boost
+            + num_boost
+            + table_boost
+        )
         hits.append(h)
 
     hits.sort(key=lambda h: h.get("score", 0.0), reverse=True)

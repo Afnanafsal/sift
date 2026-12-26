@@ -103,11 +103,16 @@ def _extract_from_context(question: str, hits: list[dict]) -> str | None:
     if "amd" in q and "phase" in q:
         if ("accumulation" in cl and "manipulation" in cl and "distribution" in cl):
             return "The phases of the AMD model are Accumulation, Manipulation, and Distribution."
-    # BOS / CHOCH
-    if ("bos" in q or "choch" in q) and ("stand" in q or "mean" in q or "refer" in q or "what do" in q):
-        if "break of structure" in cl and "change of character" in cl:
-            return "BOS stands for Break of Structure and CHoCH stands for Change of Character."
-
+    # BOS / CHOCH
+
+    if ("bos" in q or "choch" in q) and ("stand" in q or "mean" in q or "refer" in q or "what do" in q):
+
+        if "break of structure" in cl and "change of character" in cl:
+
+            return "BOS stands for Break of Structure and CHoCH stands for Change of Character."
+
+
+
 
     if "foundational knowledge" in q and "market infrastructure" in q:
         if "introduction to forex" in cl and "market me" in cl and "trading infrastructure" in cl:
@@ -514,6 +519,7 @@ def main() -> None:
     parser.add_argument("--ctx", type=int, default=2048)
     parser.add_argument("--n-results", type=int, default=5)
     parser.add_argument("--max-tokens", type=int, default=160)
+    parser.add_argument("--stream", action="store_true", help="Emit JSONL token events")
     args = parser.parse_args()
 
     hits = retrieve_in_subprocess(args.question, args.n_results)
@@ -530,9 +536,22 @@ def main() -> None:
         print(json.dumps({"answer": "I don't know based on the provided files.", "sources": unique_sources(hits)}, ensure_ascii=False))
         return
 
-    def _try_answer(ctx: int, max_tokens: int, use_hits: list[dict]) -> str:
+    def _try_answer(ctx: int, max_tokens: int, use_hits: list[dict], stream: bool = False) -> str:
         llm = load_llm(Path(args.model), n_ctx=ctx)
         messages = build_messages(args.question, use_hits)
+        if stream:
+            parts = []
+            for chunk in llm.create_chat_completion(
+                messages=messages,
+                max_tokens=max_tokens,
+                temperature=0.1,
+                stream=True,
+            ):
+                delta = ((chunk.get("choices") or [{}])[0].get("delta") or {}).get("content") or ""
+                if delta:
+                    parts.append(delta)
+                    print(json.dumps({"type": "token", "text": delta}, ensure_ascii=False), flush=True)
+            return "".join(parts).strip()
         out = llm.create_chat_completion(
             messages=messages,
             max_tokens=max_tokens,
@@ -548,11 +567,12 @@ def main() -> None:
         (2048, 96, hits[:2]),
     ]
     last_err = None
-    for ctx, max_tokens, use_hits in attempts:
+    for i, (ctx, max_tokens, use_hits) in enumerate(attempts):
         if not use_hits:
             continue
         try:
-            text = _try_answer(ctx, max_tokens, use_hits)
+            # only stream on first attempt to avoid mixed streams on retries
+            text = _try_answer(ctx, max_tokens, use_hits, stream=bool(args.stream) and i == 0)
             if text:
                 break
         except Exception as e:
@@ -567,7 +587,22 @@ def main() -> None:
         text = "I don't know based on the provided files."
 
     text = refine_answer(args.question, text, hits)
-    print(json.dumps({"answer": text, "sources": unique_sources(hits)}, ensure_ascii=False))
+    hit_payload = []
+    for h in hits[:8]:
+        snippet = str(h.get("text") or "").replace("\n", " ").strip()
+        if len(snippet) > 320:
+            snippet = snippet[:317].rstrip() + "..."
+        hit_payload.append({
+            "source": h.get("source"),
+            "page": h.get("page"),
+            "score": round(float(h.get("score", 0.0)), 4),
+            "snippet": snippet,
+        })
+    payload = {"answer": text, "sources": unique_sources(hits), "hits": hit_payload}
+    if args.stream:
+        print(json.dumps({"type": "done", **payload}, ensure_ascii=False), flush=True)
+    else:
+        print(json.dumps(payload, ensure_ascii=False))
 
 
 if __name__ == "__main__":

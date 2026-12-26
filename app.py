@@ -262,6 +262,60 @@ def ask_via_subprocess(question: str, model: str, ctx: int, n_results: int, max_
     raise RuntimeError(f"Could not parse model output:\n{out[-500:]}")
 
 
+def ask_via_subprocess_stream(question: str, model: str, ctx: int, n_results: int, max_tokens: int):
+    cmd = [
+        sys.executable,
+        "-u",
+        str(Path(__file__).resolve().parent / "ask_once.py"),
+        question,
+        "--model",
+        model,
+        "--ctx",
+        str(ctx),
+        "--n-results",
+        str(n_results),
+        "--max-tokens",
+        str(max_tokens),
+        "--stream",
+    ]
+    proc = subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=str(Path(__file__).resolve().parent),
+        bufsize=1,
+    )
+    assert proc.stdout is not None
+    final = None
+    for raw in proc.stdout:
+        line = raw.strip()
+        if not line or not line.startswith("{"):
+            continue
+        try:
+            evt = json.loads(line)
+        except Exception:
+            continue
+        if evt.get("type") == "token":
+            yield evt
+        elif evt.get("type") == "done":
+            final = evt
+    rc = proc.wait(timeout=300)
+    err = (proc.stderr.read() if proc.stderr else "").strip()
+    if rc != 0 and not final:
+        tail = "\n".join(err.splitlines()[-12:]) if err else "Unknown error"
+        raise RuntimeError(tail)
+    if final is None:
+        # fallback: try parse last JSON line from err? no; raise
+        if err:
+            tail = "\n".join(err.splitlines()[-12:])
+            raise RuntimeError(tail)
+        raise RuntimeError("No answer received from model.")
+    yield final
+
+
 def get_doc_names() -> list[str]:
     DOCS_DIR.mkdir(exist_ok=True)
     return sorted([p.name for p in DOCS_DIR.iterdir() if p.is_file() and p.name != ".gitkeep"])
@@ -466,9 +520,31 @@ if not active_chat["messages"]:
             unsafe_allow_html=True,
         )
 
+def _render_sources(result: dict) -> None:
+    hits = result.get("hits") or []
+    sources = result.get("sources") or []
+    if not hits and not sources:
+        return
+    with st.expander("Sources / citations", expanded=False):
+        if sources:
+            st.markdown("**Sources used**")
+            for src in sources:
+                st.markdown(f"- {src}")
+        if hits:
+            st.markdown("**Retrieved chunks (preview)**")
+            for i, h in enumerate(hits[:6], start=1):
+                label = f"{i}. {h.get('source','?')} (page {h.get('page','?')})"
+                st.markdown(f"**{label}**")
+                snippet = (h.get("snippet") or h.get("text") or "").strip()
+                if snippet:
+                    st.caption(snippet)
+
+
 for msg in active_chat["messages"]:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
+        if msg.get("role") == "assistant" and (msg.get("hits") or msg.get("sources")):
+            _render_sources(msg)
 
 prompt = st.chat_input("Ask something about your files...")
 if prompt:
@@ -484,21 +560,44 @@ if prompt:
         try:
             get_collection()
             s = st.session_state.settings
-            with st.spinner("Searching documents..."):
-                result = ask_via_subprocess(
-                    prompt,
-                    s["model_path"],
-                    int(s["ctx"]),
-                    int(s["n_results"]),
-                    int(s["max_tokens"]),
-                )
-            answer_text = result["answer"]
+            status = st.status("Searching documents & generating...", expanded=False)
+            answer_placeholder = st.empty()
+            streamed = ""
+            result = None
+            for evt in ask_via_subprocess_stream(
+                prompt,
+                s["model_path"],
+                int(s["ctx"]),
+                int(s["n_results"]),
+                int(s["max_tokens"]),
+            ):
+                if evt.get("type") == "token":
+                    if status:
+                        status.update(label="Generating answer...", state="running")
+                    streamed += evt.get("text", "")
+                    answer_placeholder.markdown(streamed + "▌")
+                elif evt.get("type") == "done":
+                    result = evt
+            if result is None:
+                raise RuntimeError("No answer received from model.")
+            answer_text = (result.get("answer") or streamed or "").strip()
             primary_source = result["sources"][0] if result.get("sources") else None
             if primary_source and primary_source not in answer_text:
                 answer_text = f"{answer_text} ({primary_source})"
-            st.markdown(answer_text)
-            active_chat["messages"].append({"role": "assistant", "content": answer_text})
+            answer_placeholder.markdown(answer_text)
+            status.update(label="Answer ready", state="complete", expanded=False)
+            _render_sources(result)
+            active_chat["messages"].append({
+                "role": "assistant",
+                "content": answer_text,
+                "sources": result.get("sources", []),
+                "hits": result.get("hits", []),
+            })
             _save_chats()
         except Exception as exc:
+            try:
+                status.update(label="Failed", state="error", expanded=False)
+            except Exception:
+                pass
             st.error(str(exc))
             st.info("Check that files are indexed and the model path is correct. If memory is tight, lower context/chunks/tokens in Settings.")
