@@ -54,27 +54,27 @@ Sift/
   release/                # Model release notes/cards
 ```text
 Sift/
-â”œâ”€â”€ app.py                  # Streamlit chat UI
-â”œâ”€â”€ api.py                  # FastAPI endpoint
-â”œâ”€â”€ ingest.py               # Extraction, chunking, indexing
-â”œâ”€â”€ rag.py                  # Retrieval, prompt building, model loading
-â”œâ”€â”€ ask_once.py             # Single-question answering (subprocess-safe)
-â”œâ”€â”€ retrieve_once.py        # Retrieval-only subprocess
-â”œâ”€â”€ schema_builder.py       # Per-file schema/shelf metadata builder
-â”œâ”€â”€ eval.py                 # Evaluation helpers
-â”œâ”€â”€ run_tests.py            # Test runner
-â”œâ”€â”€ requirements.txt
-â”œâ”€â”€ Dockerfile
-â”œâ”€â”€ docs/                   # Put your files here
-â”œâ”€â”€ db/                     # ChromaDB index (auto-created)
-â”œâ”€â”€ models/                 # GGUF models (local)
-â”‚   â””â”€â”€ archive/
-â”‚       â”œâ”€â”€ AZM-1/
-â”‚       â”œâ”€â”€ AZM-1.5/
-â”‚       â”œâ”€â”€ AZM-2/
-â”‚       â””â”€â”€ AZM-3B/
-â”œâ”€â”€ training/               # Training notebook + dataset
-â””â”€â”€ release/                # Model release notes/cards
+├── app.py                  # Streamlit chat UI
+├── api.py                  # FastAPI endpoint
+├── ingest.py               # Extraction, chunking, indexing
+├── rag.py                  # Retrieval, prompt building, model loading
+├── ask_once.py             # Single-question answering (subprocess-safe)
+├── retrieve_once.py        # Retrieval-only subprocess
+├── schema_builder.py       # Per-file schema/shelf metadata builder
+├── eval.py                 # Evaluation helpers
+├── run_tests.py            # Test runner
+├── requirements.txt
+├── Dockerfile
+├── docs/                   # Put your files here
+├── db/                     # ChromaDB index (auto-created)
+├── models/                 # GGUF models (local)
+│   └── archive/
+│       ├── AZM-1/
+│       ├── AZM-1.5/
+│       ├── AZM-2/
+│       └── AZM-3B/
+├── training/               # Training notebook + dataset
+└── release/                # Model release notes/cards
 ```
 
 ## Quick start
