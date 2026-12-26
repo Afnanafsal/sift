@@ -1,0 +1,13 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+db/
+models/*.gguf
+docs/*
+!docs/.gitkeep
+.streamlit
+*.log
+Thumbs.db
+.DS_Store

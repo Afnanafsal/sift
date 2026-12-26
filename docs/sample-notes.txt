@@ -1,0 +1,11 @@
+Sift Project Notes
+
+Sift is a local RAG (Retrieval-Augmented Generation) app.
+It reads files from the docs folder, splits them into chunks, creates embeddings, and stores them in ChromaDB.
+When a user asks a question, Sift retrieves the most relevant chunks and sends them to a local GGUF model.
+The model answers using only the retrieved notes and shows the source file and page.
+
+The default chunk size is 800 characters with 120 characters overlap.
+The default number of retrieved chunks is 4.
+
+If the answer is not in the files, Sift should say it does not know based on the provided files.

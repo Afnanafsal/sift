@@ -1,0 +1,224 @@
+[
+  {
+    "id": 1,
+    "type": "fact",
+    "question": "What is Afnan Afsal's email address?",
+    "expected_answer": "afnnafsal@gmail.com"
+  },
+  {
+    "id": 2,
+    "type": "fact",
+    "question": "What CGPA did Afnan get in B.Tech?",
+    "expected_answer": "6.5 out of 10"
+  },
+  {
+    "id": 3,
+    "type": "fact",
+    "question": "Where did Afnan do his internship, and in what role?",
+    "expected_answer": "Full Stack Web Developer Intern at Kochi Water Metro, Kochi (05/2023 to 05/2026)"
+  },
+  {
+    "id": 4,
+    "type": "list",
+    "question": "Which backend skills does Afnan list?",
+    "expected_answer": "Node.js, Express.js, REST APIs, JWT Authentication, API Integration, Basic Database Design"
+  },
+  {
+    "id": 5,
+    "type": "list",
+    "question": "What features did Afnan build or work on at Kochi Water Metro?",
+    "expected_answer": "A responsive web app, a ticket booking system, a fleet management module, reusable frontend components, API integration and mobile responsiveness improvements"
+  },
+  {
+    "id": 6,
+    "type": "fact",
+    "question": "Which technologies were used in the ICETOnline project?",
+    "expected_answer": "React, Firebase (Firestore), Material-UI"
+  },
+  {
+    "id": 7,
+    "type": "fact",
+    "question": "How did Afnan's team rank at the IEEE ICET Hackathon?",
+    "expected_answer": "7th among 30+ teams, for the NearByU mobile app UI/UX design"
+  },
+  {
+    "id": 8,
+    "type": "trap",
+    "question": "Has Afnan completed the AWS Cloud Practitioner certification?",
+    "expected_answer": "No. It is listed as In Progress."
+  },
+  {
+    "id": 9,
+    "type": "fact",
+    "question": "What degree does Adil Muhammed hold?",
+    "expected_answer": "B.Sc. Zoology from Mahatma Gandhi University (06/2023 to 05/2026)"
+  },
+  {
+    "id": 10,
+    "type": "fact",
+    "question": "What was Adil's final grade?",
+    "expected_answer": "67.56%"
+  },
+  {
+    "id": 11,
+    "type": "fact",
+    "question": "What is Adil's date of birth?",
+    "expected_answer": "13/11/2003"
+  },
+  {
+    "id": 12,
+    "type": "table",
+    "question": "What is Adil's English writing level?",
+    "expected_answer": "B1"
+  },
+  {
+    "id": 13,
+    "type": "table",
+    "question": "What is Adil's English listening level?",
+    "expected_answer": "B2"
+  },
+  {
+    "id": 14,
+    "type": "list",
+    "question": "What laboratory or science-related skills does Adil list?",
+    "expected_answer": "Biological sample handling, microscopy techniques, data collection and analysis"
+  },
+  {
+    "id": 15,
+    "type": "fact",
+    "question": "What did Adil do between 06/2022 and 05/2023?",
+    "expected_answer": "NEET training"
+  },
+  {
+    "id": 16,
+    "type": "fact",
+    "question": "What are the three topics under Foundational Knowledge & Market Infrastructure?",
+    "expected_answer": "Introduction to Forex, Market Mechanics, Trading Infrastructure"
+  },
+  {
+    "id": 17,
+    "type": "fact",
+    "question": "What does the Trading Infrastructure module cover?",
+    "expected_answer": "Brokers, leverage, spreads, margin, and selecting a secure and reliable trading environment"
+  },
+  {
+    "id": 18,
+    "type": "fact",
+    "question": "Which academy offers the Forex trading course?",
+    "expected_answer": "Trade Max Academy"
+  },
+  {
+    "id": 19,
+    "type": "fact",
+    "question": "Which trading platforms are used for hands-on training?",
+    "expected_answer": "TradingView and MetaTrader 5 (MT5)"
+  },
+  {
+    "id": 20,
+    "type": "fact",
+    "question": "Which trading sessions are named as examples?",
+    "expected_answer": "London and New York"
+  },
+  {
+    "id": 21,
+    "type": "list",
+    "question": "Which chart patterns are mentioned?",
+    "expected_answer": "Pennants, Flags, Triangles, Head & Shoulders"
+  },
+  {
+    "id": 22,
+    "type": "list",
+    "question": "Which technical indicators does the course use?",
+    "expected_answer": "RSI, Stochastic RSI, Moving Averages"
+  },
+  {
+    "id": 23,
+    "type": "fact",
+    "question": "What is covered under Liquidity Engineering?",
+    "expected_answer": "Fair Value Gaps (FVG), Inversion FVGs (IFVG), volume imbalances, daily liquidity zones"
+  },
+  {
+    "id": 24,
+    "type": "fact",
+    "question": "What do BOS and CHoCH stand for in the course?",
+    "expected_answer": "Break of Structure and Change of Character"
+  },
+  {
+    "id": 25,
+    "type": "fact",
+    "question": "What are the phases of the AMD model?",
+    "expected_answer": "Accumulation, Manipulation, Distribution"
+  },
+  {
+    "id": 26,
+    "type": "list",
+    "question": "Who is the course for?",
+    "expected_answer": "Beginners, intermediate traders, advanced traders, committed individuals"
+  },
+  {
+    "id": 27,
+    "type": "fact",
+    "question": "What are the academy's phone number and location?",
+    "expected_answer": "+91 98 95 822 500; Palarivattom, Kochi, Kerala, India"
+  },
+  {
+    "id": 28,
+    "type": "cross-doc",
+    "question": "Which candidate is better suited for a React developer role, and why?",
+    "expected_answer": "Afnan Afsal: his resume shows React.js, Next.js and web projects. Adil's CV is in zoology and lists no programming skills."
+  },
+  {
+    "id": 29,
+    "type": "cross-doc",
+    "question": "Which candidate is suited for a biotechnology lab job?",
+    "expected_answer": "Adil Muhammed T M, a BSc Zoology graduate with sample handling and microscopy skills"
+  },
+  {
+    "id": 30,
+    "type": "cross-doc",
+    "question": "What languages do both candidates know?",
+    "expected_answer": "English, Malayalam and Hindi"
+  },
+  {
+    "id": 31,
+    "type": "cross-doc",
+    "question": "When did each candidate finish their degree?",
+    "expected_answer": "Both in 05/2026"
+  },
+  {
+    "id": 32,
+    "type": "cross-doc",
+    "question": "Which documents mention Kochi, and in what context?",
+    "expected_answer": "Afnan's internship at Kochi Water Metro, and Trade Max Academy's address in Palarivattom, Kochi"
+  },
+  {
+    "id": 33,
+    "type": "unanswerable",
+    "question": "What is the fee for the Forex course?",
+    "expected_answer": "Not stated in the documents"
+  },
+  {
+    "id": 34,
+    "type": "unanswerable",
+    "question": "How long does the Forex course last?",
+    "expected_answer": "Not stated in the documents"
+  },
+  {
+    "id": 35,
+    "type": "unanswerable",
+    "question": "How many years of work experience does Adil have?",
+    "expected_answer": "The CV lists no work experience and gives no figure"
+  },
+  {
+    "id": 36,
+    "type": "unanswerable",
+    "question": "What is Afnan's date of birth?",
+    "expected_answer": "Not stated in the documents (only Adil's is given)"
+  },
+  {
+    "id": 37,
+    "type": "trap",
+    "question": "What is Adil's CGPA out of 10?",
+    "expected_answer": "The CV gives only a percentage, 67.56%, not a CGPA. (6.5/10 belongs to Afnan.)"
+  }
+]
