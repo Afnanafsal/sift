@@ -64,12 +64,14 @@ Sift/
 ├── LICENSE                        # MIT license
 ├── README.md
 ├── .dockerignore
+├── .gitattributes
 ├── .gitignore
 ├── docs/
 │   ├── .gitkeep
 │   └── sample-notes.txt           # Sample document
 ├── models/
-│   └── .gitkeep                   # Place GGUF models here (or use archive/)
+│   ├── .gitkeep                   # Model folder (GGUF files ignored by git)
+│   └── README.md                  # Model download/setup notes
 ├── release/
 │   └── AZM-3B/
 │       └── MODEL_CARD.md          # Model details / usage

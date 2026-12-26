@@ -1,89 +1,51 @@
-# AZM 1.0.0 (your own model)
+﻿# AZM Training Notes
 
-Goal: make **AZM 1.0.0** — your own branded AI model based on a small Qwen model, fine-tuned on your data, exported to GGUF, and used by Sift offline (no Ollama runtime).
+This folder contains training/export artifacts for the **AZM** model line used by Sift.
 
-## What “your own model” means (honest)
+## Current included files
 
-- **Not this:** copying Qwen and claiming you trained it from scratch.
-- **Yes this:** take a small Qwen base/instruct model, fine-tune it on your own dataset, export it as GGUF, name it **AZM 1.0.0**, and run it in your own app.
+- `AZM_3B_Colab_Train.ipynb` - Colab notebook for training/export workflow
+- `azm3b_dataset.jsonl` - training dataset (JSONL)
+- `README_AZM.md` - this file
 
-For portfolio/interviews say:
-> “AZM 1.0.0 is a fine-tuned Qwen-based model (LoRA fine-tune) exported to GGUF and served locally in my Sift RAG app.”
+## Goal
 
-## AZM 1.0.0 build plan
+Build and export an **AZM** GGUF model for local use in Sift (RAG document Q&A), with no runtime dependency on cloud APIs.
 
-### 1) Pick base model
-Use a small base (good for learning + local run):
-- `Qwen/Qwen2.5-0.5B-Instruct` (small)
-- `Qwen/Qwen2.5-1.5B-Instruct` (better quality, needs more RAM)
+## Dataset format (chat-style JSONL)
 
-### 2) Create your dataset
-Make 500–2000+ high-quality examples in JSONL (`training/azm_dataset.jsonl`).
-
-Format (chat-style):
 ```json
-{"messages":[{"role":"user","content":"..."},{"role":"assistant","content":"..."}]}
+{"messages":[{"role":"user","content":"Context: ... Question: ..."},{"role":"assistant","content":"..."}]}
 ```
 
-Tips:
-- Use your own domain (college notes, your projects, FAQs, Malayalam/English mix if needed).
-- Keep answers correct and consistent.
-- Include “I don't know” examples when context is missing (helps RAG behavior).
+## Recommended data quality rules
 
-You can generate draft Q&A with Ollama/Qwen once, then **manually clean** it.
+- Keep answers factual and grounded in the provided context.
+- Include "I don't know" examples when context is missing.
+- Include document Q&A, summary, and extraction-style examples.
+- Keep formatting consistent (short, direct answers).
 
-### 3) Fine-tune on Google Colab (free GPU)
-Use Unsloth for LoRA fine-tuning.
+## Output naming
 
-Install:
-```bash
-pip install unsloth transformers datasets trl accelerate
-```
+Use AZM-branded names for exports, for example:
+- `AZM-3B-Q4_K_M.gguf`
 
-Training concept (simplified):
-- load base Qwen model
-- load `azm_dataset.jsonl`
-- fine-tune with LoRA
-- save LoRA adapter and merged model
+## Local use (Sift)
 
-Output name:
-- `AZM-1.0.0`
+Place the exported GGUF in:
 
-### 4) Export to GGUF
-Export the fine-tuned model to GGUF (llama.cpp format), e.g.:
-- `azm-1.0.0-q4_k_m.gguf`
-
-Then place it here:
 ```text
-D:\Sift\models\myai.gguf
-```
-(or update Sift setting to point to the AZM GGUF file)
-
-### 5) Run in Sift (no Ollama)
-Sift already runs local GGUF via `llama-cpp-python`.
-
-Once `models/myai.gguf` is your AZM GGUF:
-- open Sift
-- ask questions
-- answers come from **AZM 1.0.0 + your docs (RAG)**
-
-## Recommended dataset for AZM 1.0.0
-
-Make the dataset match your product:
-- document Q&A examples
-- “answer only from context” examples
-- short factual answers
-- source-aware answers
-- refusal/unknown examples
-
-Example:
-```json
-{"messages":[{"role":"user","content":"Context: Adil's final grade is 67.56%. Question: What was Adil's final grade?"},{"role":"assistant","content":"67.56%"}]}
+Sift/models/azm-3b-q4_k_m.gguf
 ```
 
-## Result
+Then run:
 
-When done, you’ll have:
-- **AZM 1.0.0** (your fine-tuned GGUF model)
-- **Sift** (your local RAG app)
-- No Ollama required at runtime
+```powershell
+py ingest.py
+py -m streamlit run app.py
+```
+
+## Notes
+
+- RAG quality depends on both retrieval/chunking and model quality.
+- For better accuracy, improve dataset coverage and keep answers grounded to context.

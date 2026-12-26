@@ -21,3 +21,10 @@ _tmp.txt
 docs/*
 !docs/.gitkeep
 !docs/sample-notes.txt
+
+# local temp scripts
+_fix*.py
+_fix*.ps1
+_tmp*.txt
+_patch.py
+
