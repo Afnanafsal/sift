@@ -16,6 +16,7 @@ import streamlit as st
 
 from ingest import DOCS_DIR, ingest
 from rag import DEFAULT_MODEL, load_collection
+from web_learn import fetch_url_to_markdown, index_paths
 
 st.set_page_config(page_title="Sift - AZM 3B", page_icon="S", layout="wide")
 
@@ -402,6 +403,23 @@ def files_dialog() -> None:
             clear_collection_cache()
             status.update(label="Index rebuilt", state="complete", expanded=False)
             st.success("Index rebuilt.")
+
+    st.divider()
+    st.markdown("### Learn from web (save to knowledge base)")
+    st.caption("Paste a URL. Sift will fetch it, save it locally, and index it so future questions can use it without searching again.")
+    url = st.text_input("Web page URL", placeholder="https://example.com/article")
+    if st.button("Fetch & learn URL", use_container_width=True, disabled=not url.strip(), type="secondary"):
+        try:
+            status = st.status("Fetching web page...", expanded=True)
+            path, title = fetch_url_to_markdown(url.strip())
+            status.write(f"Saved: {path.name}")
+            status.write("Indexing into knowledge base...")
+            result = index_paths([path])
+            clear_collection_cache()
+            status.update(label="Web page learned", state="complete", expanded=False)
+            st.success(f"Learned: {title} ({result.get('chunks',0)} chunks). Saved to docs/web_knowledge/")
+        except Exception as e:
+            st.error(f"Could not learn URL: {e}")
 
 
 # -----------------------------
