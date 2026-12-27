@@ -16,6 +16,44 @@ from pathlib import Path
 from rag import DEFAULT_MODEL, build_messages, load_llm, unique_sources
 import re
 
+SMALLTALK = {
+    "hi":"Hey! How's it going? What can I help you with today?",
+    "hello":"Hi there! Good to see you. What would you like to work on?",
+    "hey":"Hey! I'm here. What's on your mind?",
+    "yo":"Yo! What's up?",
+    "hii":"Hi! How can I help you today?",
+    "good morning":"Good morning! Hope your day's off to a good start. What do you need help with?",
+    "good afternoon":"Good afternoon! What can I do for you?",
+    "good evening":"Good evening! How can I help?",
+    "how are you":"I'm doing great, thanks for asking. How about you?",
+    "how are you?":"I'm doing well! Ready to help whenever you need me.",
+    "what's up":"Not much, just here and ready to help. What's up with you?",
+    "thanks":"Anytime! If you need anything else, I'm here.",
+    "thank you":"You're welcome! Happy to help.",
+    "ok":"Got it. Anything else you want to do?",
+    "cool":"Glad you think so. Want to keep going?",
+    "bye":"Bye! Take care.",
+    "good night":"Good night! Sleep well.",
+    "who are you":"I'm AZM, the AI assistant in Sift. I can chat with you and also answer questions from your uploaded documents.",
+    "what is your name":"My name is AZM. I'm here to help you chat and find answers in your files.",
+    "what can you do":"I can chat naturally and answer questions from your uploaded documents. If a question is about your files, I'll use the indexed context and cite sources.",
+}
+
+def _smalltalk_answer(question: str) -> str | None:
+    q = re.sub(r"\s+", " ", (question or "").strip().lower())
+    qn = q.rstrip("!.?")
+    if qn in SMALLTALK:
+        return SMALLTALK[qn]
+    if any(qn.startswith(p) for p in ["hi ", "hello ", "hey "] ) and len(qn) < 40:
+        return "Hey! How can I help you today?"
+    return None
+
+def _looks_doc_question(question: str) -> bool:
+    q = (question or "").lower()
+    doc_words = ["file","files","document","documents","pdf","doc","resume","cv","invoice","report","page","uploaded","in my","from my","according to","context","source","this document","the document"]
+    return any(w in q for w in doc_words)
+
+
 
 def _best_match(pattern: str, texts: list[str]) -> str | None:
     for text in texts:
@@ -522,19 +560,47 @@ def main() -> None:
     parser.add_argument("--stream", action="store_true", help="Emit JSONL token events")
     args = parser.parse_args()
 
+    small = _smalltalk_answer(args.question)
+    if small:
+        payload = {"answer": small, "sources": [], "hits": []}
+        if args.stream:
+            print(json.dumps({"type":"token","text":small}, ensure_ascii=False), flush=True)
+            print(json.dumps({"type":"done", **payload}, ensure_ascii=False), flush=True)
+        else:
+            print(json.dumps(payload, ensure_ascii=False))
+        return
+
     hits = retrieve_in_subprocess(args.question, args.n_results)
     hits = expand_retrieval(args.question, hits, args.n_results)
 
     if not hits:
-        print(json.dumps({"answer": "I don't have any indexed documents yet. Add files to docs/ and run: py ingest.py", "sources": []}, ensure_ascii=False))
+        if _looks_doc_question(args.question):
+            ans = "I don't know based on the provided files."
+        else:
+            ans = "I can chat with you, and I can also answer from your uploaded files. Ask me anything, or upload/index a document if you want a file-based answer."
+        payload = {"answer": ans, "sources": [], "hits": []}
+        if args.stream:
+            print(json.dumps({"type":"token","text":ans}, ensure_ascii=False), flush=True)
+            print(json.dumps({"type":"done", **payload}, ensure_ascii=False), flush=True)
+        else:
+            print(json.dumps(payload, ensure_ascii=False))
         return
 
     # Generic guard: if a person/entity name is asked but missing from all retrieved text, don't guess.
     name_tokens = _question_name_tokens(args.question)
     context_all = " ".join((h.get("text") or "").lower() for h in hits)
     if name_tokens and not any(tok in context_all for tok in name_tokens):
-        print(json.dumps({"answer": "I don't know based on the provided files.", "sources": unique_sources(hits)}, ensure_ascii=False))
-        return
+        if not _looks_doc_question(args.question):
+            # Treat as general chat; fall through to normal answer without forcing file-refusal.
+            pass
+        else:
+            payload = {"answer": "I don't know based on the provided files.", "sources": unique_sources(hits), "hits": []}
+            if args.stream:
+                print(json.dumps({"type":"token","text":payload['answer']}, ensure_ascii=False), flush=True)
+                print(json.dumps({"type":"done", **payload}, ensure_ascii=False), flush=True)
+            else:
+                print(json.dumps(payload, ensure_ascii=False))
+            return
 
     def _try_answer(ctx: int, max_tokens: int, use_hits: list[dict], stream: bool = False) -> str:
         llm = load_llm(Path(args.model), n_ctx=ctx)

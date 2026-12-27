@@ -7,6 +7,8 @@ This folder contains training/export artifacts for the **AZM** model line used b
 - `AZM_3B_Colab_Train.ipynb` - Colab notebook for training/export workflow
 - `azm3b_dataset.jsonl` - main training dataset (JSONL)
 - `azm3b_v2_fixes.jsonl` - targeted fix examples from real failed/weak Q&A cases (for next AZM version)
+- `azm_chat_rag_dataset.jsonl` - conversational + RAG dataset (human-like chat + grounded answers)
+- `azm_next_chat_rag_merged.jsonl` - merged next-version training candidate (main + chat/RAG + fixes)
 - `README_AZM.md` - this file
 
 ## Goal
