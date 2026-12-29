@@ -55,7 +55,18 @@ def get_runtime():
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    try:
+        chunks = load_collection().count()
+        indexed = True
+    except Exception:
+        chunks, indexed = 0, False
+    return {
+        "status": "ok",
+        "indexed": indexed,
+        "chunks": chunks,
+        "model": MODEL_PATH.name,
+        "model_found": MODEL_PATH.exists(),
+    }
 
 
 @app.post("/ask", response_model=AskResponse)

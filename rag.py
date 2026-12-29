@@ -8,6 +8,7 @@ Run:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
 from pathlib import Path
 from typing import Any
@@ -22,13 +23,16 @@ _AZM2_MODEL = BASE_DIR / "models" / "azm-2-q4_k_m.gguf"
 _AZM15_MODEL = BASE_DIR / "models" / "azm-1.5-q4_k_m.gguf"
 _AZM_MODEL = BASE_DIR / "models" / "azm-1.0.0-q4_k_m.gguf"
 _LEGACY_MODEL = BASE_DIR / "models" / "myai.gguf"
-DEFAULT_MODEL = (
-    _AZM3B_MODEL if _AZM3B_MODEL.exists()
-    else _AZM2_MODEL if _AZM2_MODEL.exists()
-    else _AZM15_MODEL if _AZM15_MODEL.exists()
-    else _AZM_MODEL if _AZM_MODEL.exists()
-    else _LEGACY_MODEL
-)
+def _discover_model() -> Path:
+    for cand in (_AZM3B_MODEL, _AZM2_MODEL, _AZM15_MODEL, _AZM_MODEL, _LEGACY_MODEL):
+        if cand.exists():
+            return cand
+    # Any AZM/other GGUF dropped into models/ (incl. archive subfolders).
+    found = sorted((BASE_DIR / "models").rglob("*.gguf")) if (BASE_DIR / "models").exists() else []
+    return found[0] if found else _AZM3B_MODEL
+
+
+DEFAULT_MODEL = _discover_model()
 COLLECTION = "docs"
 
 SYSTEM_PROMPT = (
@@ -180,7 +184,8 @@ def retrieve(collection, question: str, n_results: int = 4, source_contains: str
     wanted_category = _question_category(question)
 
     def _key(source: str, page: Any, text: str) -> str:
-        return f"{source}|{page}|{hash(text[:200])}"
+        digest = hashlib.sha1((text or "")[:400].encode("utf-8", "ignore")).hexdigest()[:16]
+        return f"{source}|{page}|{digest}"
 
     for doc, meta, dist in zip(docs, metas, distances):
         meta = meta or {}
@@ -204,8 +209,14 @@ def retrieve(collection, question: str, n_results: int = 4, source_contains: str
             "person": str(meta.get("person") or ""),
         }
 
-    # Lexical search (hybrid)
-    for hit in _lexical_search(collection, question, limit=min(total, max(8, k * 4))):
+    # Lexical search (hybrid). Full-corpus scan is O(n) per question, so on very
+    # large indexes skip it and widen the vector candidate pool instead.
+    _lexical_hits = (
+        _lexical_search(collection, question, limit=min(total, max(8, k * 4)))
+        if total <= 8000
+        else []
+    )
+    for hit in _lexical_hits:
         key = _key(hit["source"], hit["page"], hit["text"])
         if key in merged:
             merged[key]["lexical"] = max(float(merged[key].get("lexical", 0.0)), float(hit.get("lexical", 0.0)))
